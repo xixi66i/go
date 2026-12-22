@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>从零开始学程序 · 当前入口</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:28px 18px calc(28px + env(safe-area-inset-bottom));background:radial-gradient(120% 90% at 50% 0%,#1b2a44 0%,#0e1420 55%,#0a0e16 100%);color:#e8eefc;font:16px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+.wrap{width:100%;max-width:460px}
+h1{margin:0 0 6px;font-size:24px;letter-spacing:.5px}
+.sub{margin:0 0 22px;color:#8fa3c4;font-size:13.5px}
+.card{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);border-radius:16px;padding:16px 16px 14px;backdrop-filter:blur(6px)}
+.lbl{font-size:12px;color:#7f93b5;letter-spacing:1px;margin-bottom:8px}
+.url{font:13.5px/1.7 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;word-break:break-all;color:#7cc4ff;min-height:44px}
+.meta{margin-top:8px;font-size:12px;color:#6d809f}
+.btn{display:block;width:100%;margin-top:14px;padding:15px 16px;border-radius:14px;border:1px solid #2f6df6;background:linear-gradient(180deg,#3b7bff,#2559d8);color:#fff;font-size:16.5px;font-weight:600;text-align:center;text-decoration:none;box-shadow:0 8px 22px rgba(37,89,216,.32);cursor:pointer}
+.btn:active{transform:translateY(1px)}
+.btn.ghost{margin-top:10px;background:transparent;border-color:rgba(255,255,255,.16);color:#c8d6ee;font-weight:500;font-size:14.5px;box-shadow:none}
+.tip{margin:16px 2px 0;font-size:12.5px;color:#7488a8;line-height:1.75}
+footer{margin-top:26px;text-align:center;font-size:11.5px;color:#51637d}
+.ok{color:#5ddc9a}.bad{color:#ff8a7a}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>从零开始学程序</h1>
+  <p class="sub">固定入口 · 自动指向当前可用地址（cpolar 换域名时这里会跟着变）</p>
+
+  <div class="card">
+    <div class="lbl">当前入口</div>
+    <div id="url" class="url">读取中…</div>
+    <div id="meta" class="meta"></div>
+  </div>
+
+  <a id="go" class="btn" href="#" rel="noopener">进站 →</a>
+  <button id="copy" class="btn ghost" type="button">复制地址</button>
+
+  <p class="tip">
+    这个页面本身固定在 GitHub Pages 上，永远不会变。<br>
+    真正的站点地址由家里的麒麟自动推送到这里，本页每 60 秒重新取一次。
+  </p>
+
+  <footer>固定入口 xixi66i.github.io/go</footer>
+</div>
+
+<script>
+(function () {
+  var OWNER = 'xixi66i', REPO = 'go', BRANCH = 'main';
+  var FALLBACK = 'https://8d321fe.r63.cpolar.top';
+  var SOURCES = [
+    'https://cdn.jsdelivr.net/gh/' + OWNER + '/' + REPO + '@' + BRANCH + '/current.txt',
+    'https://raw.githubusercontent.com/' + OWNER + '/' + REPO + '/' + BRANCH + '/current.txt',
+    'https://' + OWNER + '.github.io/' + REPO + '/current.txt'
+  ];
+
+  var elUrl = document.getElementById('url');
+  var elMeta = document.getElementById('meta');
+  var elGo = document.getElementById('go');
+  var elCopy = document.getElementById('copy');
+  var current = '';
+
+  function stamp() {
+    var d = new Date();
+    var p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+  }
+
+  function apply(url, via) {
+    if (!/^https:\/\/[a-z0-9.-]+/i.test(url)) throw new Error('bad url');
+    current = url.replace(/\/+$/, '');
+    elUrl.textContent = current;
+    elGo.href = current + '/';
+    elMeta.innerHTML = '<span class="ok">●</span> 已同步 · 校验于 ' + stamp() + (via ? ' · 来源 ' + via : '');
+  }
+
+  function fail(msg) {
+    if (!current) {
+      elUrl.textContent = FALLBACK;
+      elGo.href = FALLBACK + '/';
+      elMeta.innerHTML = '<span class="bad">●</span> ' + msg + '，显示内置地址';
+    } else {
+      elMeta.innerHTML = '<span class="bad">●</span> ' + msg + '，沿用上次结果 · ' + stamp();
+    }
+  }
+
+  function pull(url) {
+    var ctl = new AbortController();
+    var t = setTimeout(function () { ctl.abort(); }, 6000);
+    return fetch(url + '?t=' + Date.now(), { cache: 'no-store', signal: ctl.signal })
+      .then(function (r) {
+        clearTimeout(t);
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.text();
+      })
+      .then(function (txt) { return txt.trim(); });
+  }
+
+  function load() {
+    var i = 0;
+    (function next() {
+      if (i >= SOURCES.length) { fail('三个来源都没取到'); return; }
+      var via = i === 0 ? 'jsDelivr' : (i === 1 ? 'GitHub 原始' : 'Pages');
+      pull(SOURCES[i++]).then(function (txt) {
+        try { apply(txt, via); } catch (e) { next(); }
+      }).catch(function () { next(); });
+    })();
+  }
+
+  elCopy.addEventListener('click', function () {
+    if (!current) return;
+    var done = function () { elCopy.textContent = '已复制'; setTimeout(function () { elCopy.textContent = '复制地址'; }, 1500); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(current).then(done, function () {});
+    } else {
+      var ta = document.createElement('textarea');
+      ta.value = current; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); done(); } catch (e) {}
+      ta.remove();
+    }
+  });
+
+  load();
+  setInterval(load, 60000);
+})();
+</script>
+</body>
+</html>
