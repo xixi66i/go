@@ -22,12 +22,13 @@ h1{margin:0 0 6px;font-size:24px;letter-spacing:.5px}
 .tip{margin:16px 2px 0;font-size:12.5px;color:#7488a8;line-height:1.75}
 footer{margin-top:26px;text-align:center;font-size:11.5px;color:#51637d}
 .ok{color:#5ddc9a}.bad{color:#ff8a7a}
+@media (prefers-reduced-motion: reduce){*{animation:none !important;transition:none !important}}
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>从零开始学程序</h1>
-  <p class="sub">固定入口 · 自动指向当前可用地址（cpolar 换域名时这里会跟着变）</p>
+  <p class="sub">固定入口 · 自动指向当前可用地址</p>
 
   <div class="card">
     <div class="lbl">当前入口</div>
@@ -39,8 +40,8 @@ footer{margin-top:26px;text-align:center;font-size:11.5px;color:#51637d}
   <button id="copy" class="btn ghost" type="button">复制地址</button>
 
   <p class="tip">
-    这个页面本身固定在 GitHub Pages 上，永远不会变。<br>
-    真正的站点地址由家里的麒麟自动推送到这里，本页每 60 秒重新取一次。
+    本页固定在 GitHub Pages，地址永不变。<br>
+    进站地址优先直读你家里的固定地址，读不到就用仓库里上次同步的快照。
   </p>
 
   <footer>固定入口 xixi66i.github.io/go</footer>
@@ -49,11 +50,12 @@ footer{margin-top:26px;text-align:center;font-size:11.5px;color:#51637d}
 <script>
 (function () {
   var OWNER = 'xixi66i', REPO = 'go', BRANCH = 'main';
-  var FALLBACK = 'https://8d321fe.r63.cpolar.top';
+  var FALLBACK = 'https://kylin-db.tailbef3af.ts.net';
   var SOURCES = [
-    'https://cdn.jsdelivr.net/gh/' + OWNER + '/' + REPO + '@' + BRANCH + '/current.txt',
-    'https://raw.githubusercontent.com/' + OWNER + '/' + REPO + '/' + BRANCH + '/current.txt',
-    'https://' + OWNER + '.github.io/' + REPO + '/current.txt'
+    { url: 'https://kylin-db.tailbef3af.ts.net/go/current.txt', via: '家里固定地址' },
+    { url: 'https://' + OWNER + '.github.io/' + REPO + '/current.txt', via: 'Pages 快照' },
+    { url: 'https://cdn.jsdelivr.net/gh/' + OWNER + '/' + REPO + '@' + BRANCH + '/current.txt', via: 'jsDelivr' },
+    { url: 'https://raw.githubusercontent.com/' + OWNER + '/' + REPO + '/' + BRANCH + '/current.txt', via: 'GitHub 原始' }
   ];
 
   var elUrl = document.getElementById('url');
@@ -80,7 +82,7 @@ footer{margin-top:26px;text-align:center;font-size:11.5px;color:#51637d}
     if (!current) {
       elUrl.textContent = FALLBACK;
       elGo.href = FALLBACK + '/';
-      elMeta.innerHTML = '<span class="bad">●</span> ' + msg + '，显示内置地址';
+      elMeta.innerHTML = '<span class="bad">●</span> ' + msg + '，显示固定地址';
     } else {
       elMeta.innerHTML = '<span class="bad">●</span> ' + msg + '，沿用上次结果 · ' + stamp();
     }
@@ -89,7 +91,7 @@ footer{margin-top:26px;text-align:center;font-size:11.5px;color:#51637d}
   function pull(url) {
     var ctl = new AbortController();
     var t = setTimeout(function () { ctl.abort(); }, 6000);
-    return fetch(url + '?t=' + Date.now(), { cache: 'no-store', signal: ctl.signal })
+    return fetch(url + (url.indexOf('?') > -1 ? '&' : '?') + 't=' + Date.now(), { cache: 'no-store', signal: ctl.signal })
       .then(function (r) {
         clearTimeout(t);
         if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -101,10 +103,10 @@ footer{margin-top:26px;text-align:center;font-size:11.5px;color:#51637d}
   function load() {
     var i = 0;
     (function next() {
-      if (i >= SOURCES.length) { fail('三个来源都没取到'); return; }
-      var via = i === 0 ? 'jsDelivr' : (i === 1 ? 'GitHub 原始' : 'Pages');
-      pull(SOURCES[i++]).then(function (txt) {
-        try { apply(txt, via); } catch (e) { next(); }
+      if (i >= SOURCES.length) { fail('所有来源都没取到'); return; }
+      var src = SOURCES[i++];
+      pull(src.url).then(function (txt) {
+        try { apply(txt, src.via); } catch (e) { next(); }
       }).catch(function () { next(); });
     })();
   }
